@@ -1,0 +1,55 @@
+body{
+    background-color: #1c1b21;
+}
+
+button{
+    gap: 12px;
+
+    flex: 1; /* Кнопки делят ширину поровну */
+    padding: 11px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: 0.2px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none; /* Чтобы текст не выделялся при частых кликах */
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+input{
+    width: 60%;
+    box-sizing: border-box;
+    padding: 11px 15px; /* Крупные внутренние отступы */
+    font-size: 15px;
+    font-family: inherit;
+    color: #111827;
+    background-color: #f9fafb;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 10px; /* Мягкое скругление углов */
+    outline: none;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#chain{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 30px;
+}
+
+#chain > div {
+    border: 2px solid #5ccc7a; 
+    border-radius: 8px;
+    padding: 16px;
+    background-color: #a7ebb9;
+
+    box-shadow: 0 0 12px #32a852;
+}
+
+#chain > div.invalid {
+    border: 2px solid #cc5c5c;
+    background-color: #eba7a7;
+    box-shadow: 0 0 12px #a83232;
+}

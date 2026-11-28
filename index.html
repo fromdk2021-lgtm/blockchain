@@ -4,11 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Blockchain</title>
+    <link rel="stylesheet" href="/css/main.css">
 </head>
 <body>
-    <div id="blockchain"></div>
+    <div>
+        <button id="make-btn">Создать блок</button>
+        <input type="text" id="add-block" name="infoofblock" placeholder="Данные блока" required>
+    </div><br>
 
-    <button id="add-btn">Добавить блок</button>
+    <div>
+        <button id="add-btn">Добавить блок</button>
+    </div><br>
+
+    <div id="chain"></div>
 
     <script type="module" src="/ts/main.ts"></script>
 </body>

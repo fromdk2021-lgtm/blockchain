@@ -6,7 +6,9 @@ async function sha256Hex(input: string): Promise<string> {
   
 //sha256Hex("Well").then(console.log);
 
-const info = "BTC"
+
+const inputData = document.querySelector<HTMLInputElement>('#add-block');
+let info: string = '';
 
 interface Block {
   index: number;
@@ -22,9 +24,11 @@ const calculateHash = async (index: number, data: string, previousHash: string):
   return await sha256Hex(forHash);
 };
 
+let countBlocks = 0;
+
 async function genesisBlock(): Promise<void> {
   const index = 1;
-  const previousHash = "000";
+  const previousHash = "0000000000000000";
   const hash = await calculateHash(index, info, previousHash);
   
   blocks.push({
@@ -34,6 +38,76 @@ async function genesisBlock(): Promise<void> {
     previousHash,
   });
 
+  await render();
+}
+
+function refreshHashes(): void {
+  for (let i = 0; i < blocks.length; i++) {
+    const hashEl = document.getElementById(`hash-${i}`);
+    const prevEl = document.getElementById(`prev-${i}`);
+
+    if (hashEl) hashEl.textContent = `Hash: ${blocks[i].hash.slice(0, 11)}.....`;
+    if (prevEl) prevEl.textContent = `Previous Hash: ${blocks[i].previousHash.slice(0, 11)}.....`;
+  }
+}
+
+async function rehashFrom(i: number): Promise<void> {
+  if (i > 0) {
+    blocks[i].previousHash = blocks[i - 1].hash;
+  }
+  blocks[i].hash = await calculateHash(blocks[i].index, blocks[i].data, blocks[i].previousHash);
+  refreshHashes();
+}
+
+const chain = document.getElementById('chain');
+
+async function render(): Promise<void> {
+  const currentBlock = blocks[countBlocks];
+
+  const newBlock = document.createElement('div');
+  newBlock.id = `block-${countBlocks}`;
+
+  // 1. Строка Index
+  const indexEl = document.createElement('div');
+  indexEl.textContent = `Index: ${currentBlock.index}`;
+
+  // 2. Строка Information со строкой ввода
+  const infoWrapper = document.createElement('div');
+  const infoLabel = document.createElement('span');
+  infoLabel.textContent = 'Information: ';
+
+  const infoInput = document.createElement('input');
+  infoInput.type = 'text';
+  infoInput.value = currentBlock.data; // Подставляем текущие данные блока
+
+  // Если нужно реагировать на ввод текста пользователем:
+  infoInput.addEventListener('input', (event) => {
+    const target = event.target as HTMLInputElement;
+    currentBlock.data = target.value;
+    // Здесь в будущем можно вызвать пересчёт хеша
+  });
+
+  infoWrapper.append(infoLabel, infoInput);
+
+  // 3. Строка Hash
+  const hashEl = document.createElement('div');
+  hashEl.id = `hash-${countBlocks}`;
+  hashEl.textContent = `Hash: ${currentBlock.hash.slice(0, 11)}.....`;
+
+  // 4. Строка Previous Hash
+  const prevHashEl = document.createElement('div');
+  prevHashEl.id = `prev-${countBlocks}`;
+  prevHashEl.textContent = `Previous Hash: ${currentBlock.previousHash.slice(0, 11)}.....`;
+
+  const blockNumber = countBlocks;
+
+  const rehashBtn = document.createElement('button');
+  rehashBtn.textContent = 'Пересчитать хеш';
+  rehashBtn.addEventListener('click', () => rehashFrom(blockNumber));
+
+  // 5. Собираем всё в карточку и добавляем в цепочку
+  newBlock.append(indexEl, infoWrapper, hashEl, prevHashEl, rehashBtn);
+  chain?.append(newBlock);
 }
 
 async function addBlock(): Promise<void> {
@@ -47,49 +121,65 @@ async function addBlock(): Promise<void> {
     hash,
     previousHash: previousBlock.hash,
   });
+
+  countBlocks++;
+  await render();
 } 
 
 const addBtn = document.getElementById("add-btn");
+const makeBtn = document.getElementById("make-btn") as HTMLButtonElement | null;
 
-addBtn?.addEventListener("click", async () => {
-    await addBlock();
-    console.table(blocks);
+makeBtn?.addEventListener("click", async () => {
+  makeBtn.disabled = true;
+  info = inputData?.value.trim() ?? '';
+  await genesisBlock();
 });
 
-async function isChainValid(): Promise<boolean> {
+addBtn?.addEventListener("click", async () => {
+  await addBlock();
+});
+
+async function findInvalidBlocks(): Promise<number[]> {
+  const invalid: number[] = [];
+
   for (let i = 0; i < blocks.length; i++) {
     const current = blocks[i];
 
-    // Проверка 1: содержимое не менялось
     const recalculated = await calculateHash(current.index, current.data, current.previousHash);
-    if (current.hash !== recalculated) {
-      console.log("Блок " + i + " изменён: хеш не совпадает с содержимым");
-      return false;
-    }
+    const contentBroken = current.hash !== recalculated;
+    const linkBroken = i > 0 && current.previousHash !== blocks[i - 1].hash;
 
-    // Проверка 2: связь с предыдущим блоком (у генезиса предыдущего нет)
-    if (i > 0 && current.previousHash !== blocks[i - 1].hash) {
-      console.log("Цепочка порвана между блоками " + (i - 1) + " и " + i);
-      return false;
+    if (contentBroken || linkBroken) {
+      invalid.push(i);
     }
   }
 
-  return true;
+  return invalid;
 }
 
-let lastState: boolean | null = null;
+function highlight(invalid: number[]): void {
+  for (let i = 0; i < blocks.length; i++) {
+    const element = document.getElementById(`block-${i}`);
+    if (!element) continue;
+
+    element.classList.toggle("invalid", invalid.includes(i));
+  }
+}
 
 async function monitorChain(): Promise<void> {
-  const ok = await isChainValid();
-  if (ok !== lastState) {
-    console.log(ok ? "Цепочка целая" : "Цепочка нарушена!");
-    lastState = ok;
+  try {
+    const invalid = await findInvalidBlocks();
+    highlight(invalid);
+  } catch (e) {
+    console.error("Ошибка проверки:", e);
+  } finally {
+    setTimeout(monitorChain, 2000);
   }
-  setTimeout(monitorChain, 2000);
 }
 
+
+
 async function run(): Promise<void> {
-  await genesisBlock();
   monitorChain();
   console.log(blocks);
 }
